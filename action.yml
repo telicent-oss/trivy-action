@@ -68,6 +68,12 @@ inputs:
       will be combined with the provided `scan-name` input to ensure a unique filename.
 
       Please refer to the `sbom-file` output to find the actual output filename.
+  fail-on-high-critical:
+    required: false
+    default: "true"
+    description: |
+      Whether HIGH and CRITICAL vulnerabilities should fail the action.
+
 outputs:
   scan-results:
     value: ${{ steps.generate-outputs.outputs.scan-results }}
@@ -275,7 +281,7 @@ runs:
         sparse-checkout-cone-mode: false
         path: .trivy-templates/
 
-    - name: Fail build on High/Criticial Vulnerabilities
+    - name: Check for High/Critical Vulnerabilities
       id: gating-scan
       uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
       env:
@@ -292,8 +298,8 @@ runs:
         scan-ref: ${{ inputs.scan-ref }}
         severity: HIGH,CRITICAL
         ignore-unfixed: ${{ inputs.allow-unfixed }}
-        # Exit Code set to 1 so if any HIGH/CRITICAL vulnerabilities exist this step fails and the action fails
-        exit-code: 1
+        # Only fail the action when configured to do so.
+        exit-code: ${{ inputs.fail-on-high-critical == 'true' && '1' || '0' }}
         cache-dir: .trivy
         # We've explicitly called aquasecurity/setup-trivy already, no need for the trivy-action to do this for us
         skip-setup-trivy: true
